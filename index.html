@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>Sudoku Oyunu - Web Projesi</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Boxicons -->
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar" id="main-navbar">
+    <div class="nav-inner">
+      <span class="nav-logo">
+        <i class='bx bx-grid-alt'></i> SUDOKU
+      </span>
+      <div class="nav-controls">
+        <!-- Yazı Boyutu -->
+        <div class="font-size-control" title="Yazı Boyutu">
+          <button class="size-btn active" data-size="small">S</button>
+          <button class="size-btn" data-size="medium">M</button>
+          <button class="size-btn" data-size="large">L</button>
+        </div>
+        <!-- Koyu Mod -->
+        <button class="icon-btn" id="dark-mode-toggle" title="Koyu/Açık Mod">
+          <i class='bx bxs-moon'></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===================== GİRİŞ EKRANI ===================== -->
+  <div class="screen" id="start-screen">
+    <div class="start-card">
+      <h1 class="start-title">SUDOKU</h1>
+      <p class="start-subtitle">Zorluk Seviyesi Seçin</p>
+
+      <div class="level-grid" id="level-grid">
+        <button class="level-btn" data-level="easy" data-size="9">
+          <i class='bx bx-smile'></i>
+          <span class="level-name">Kolay</span>
+          <span class="level-desc">35 hücre açık</span>
+        </button>
+        <button class="level-btn" data-level="medium" data-size="9">
+          <i class='bx bx-meh'></i>
+          <span class="level-name">Orta</span>
+          <span class="level-desc">28 hücre açık</span>
+        </button>
+        <button class="level-btn" data-level="hard" data-size="9">
+          <i class='bx bx-confused'></i>
+          <span class="level-name">Zor</span>
+          <span class="level-desc">22 hücre açık</span>
+        </button>
+        <button class="level-btn" data-level="expert" data-size="9">
+          <i class='bx bx-angry'></i>
+          <span class="level-name">Uzman</span>
+          <span class="level-desc">17 hücre açık</span>
+        </button>
+      </div>
+
+      <div class="divider"><span>VEYA</span></div>
+
+      <button class="level-btn level-btn-16" data-level="easy" data-size="16">
+        <i class='bx bx-grid'></i>
+        <span class="level-name">16×16 Sudoku</span>
+        <span class="level-desc">1-9, A-G rakamları</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== OYUN EKRANI ===================== -->
+  <div class="screen d-none" id="game-screen">
+
+    <!-- Üst Bilgi Çubuğu -->
+    <div class="game-topbar">
+      <button class="icon-btn" id="btn-back" title="Ana Menü">
+        <i class='bx bx-arrow-back'></i>
+      </button>
+      <div class="game-meta">
+        <span class="badge-level" id="badge-level">Kolay</span>
+        <span class="badge-size" id="badge-size">9×9</span>
+      </div>
+      <div class="timer-wrap">
+        <i class='bx bx-time-five'></i>
+        <span id="game-timer">00:00</span>
+        <button class="icon-btn" id="btn-pause" title="Duraklat">
+          <i class='bx bx-pause'></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Hata & İpucu Göstergesi -->
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="status-label">Hata</span>
+        <div class="lives" id="lives-display">
+          <i class='bx bxs-heart'></i>
+          <i class='bx bxs-heart'></i>
+          <i class='bx bxs-heart'></i>
+        </div>
+      </div>
+      <div class="status-item">
+        <span class="status-label">İpucu</span>
+        <div class="hints" id="hints-display">
+          <i class='bx bxs-bulb'></i>
+          <i class='bx bxs-bulb'></i>
+          <i class='bx bxs-bulb'></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sudoku Tahtası -->
+    <div class="board-wrap">
+      <div class="sudoku-board" id="sudoku-board"></div>
+    </div>
+
+    <!-- Aksiyon Butonları -->
+    <div class="action-bar">
+      <button class="action-btn" id="btn-undo" title="Geri Al">
+        <i class='bx bx-undo'></i>
+        <span>Geri Al</span>
+      </button>
+      <button class="action-btn" id="btn-delete" title="Sil">
+        <i class='bx bx-eraser'></i>
+        <span>Sil</span>
+      </button>
+      <button class="action-btn" id="btn-hint" title="İpucu">
+        <i class='bx bx-bulb'></i>
+        <span>İpucu</span>
+      </button>
+      <button class="action-btn" id="btn-pencil" title="Kalem Modu">
+        <i class='bx bx-pencil'></i>
+        <span>Kalem</span>
+      </button>
+    </div>
+
+    <!-- Sayı Klavyesi -->
+    <div class="numpad" id="numpad"></div>
+
+  </div>
+
+  <!-- ===================== DURAKLATMA EKRANI ===================== -->
+  <div class="overlay d-none" id="pause-screen">
+    <div class="overlay-card">
+      <h2><i class='bx bx-pause-circle'></i> Oyun Duraklatıldı</h2>
+      <button class="btn-primary-game" id="btn-resume">Devam Et</button>
+      <button class="btn-secondary-game" id="btn-new-game-pause">Yeni Oyun</button>
+    </div>
+  </div>
+
+  <!-- ===================== KAZANMA EKRANI ===================== -->
+  <div class="overlay d-none" id="win-screen">
+    <div class="overlay-card">
+      <div class="win-emoji">🎉</div>
+      <h2>Tebrikler!</h2>
+      <p>Sudoku'yu başarıyla tamamladınız!</p>
+      <div class="result-info">
+        <span>Süre: <strong id="result-time">00:00</strong></span>
+        <span>Seviye: <strong id="result-level">Kolay</strong></span>
+      </div>
+      <button class="btn-primary-game" id="btn-new-game-win">Yeni Oyun</button>
+    </div>
+  </div>
+
+  <!-- ===================== KAYBETME EKRANI ===================== -->
+  <div class="overlay d-none" id="lose-screen">
+    <div class="overlay-card lose-card">
+      <div class="lose-emoji">💔</div>
+      <h2>Hata hakkı bitti!</h2>
+      <p>Oyun Yeniden Başlatılıyor...</p>
+      <div class="countdown" id="restart-countdown">3</div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/constant.js"></script>
+  <script src="/static/js/sudoku.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
+
