@@ -1,40 +1,39 @@
-// ===== ANA UYGULAMA MANTIĞI =====
-// HTML, CSS, JavaScript, jQuery ve Bootstrap kullanan Sudoku Oyunu
+// ana oyun mantığı ve arayüz etkileşimleri
 
 $(function () {
 
-  // ===================== DURUM DEĞİŞKENLERİ =====================
+  // oyun durum değişkenleri
   let engine, puzzle, solution, currentBoard, noteBoard;
-  let selectedCell = null;     // { row, col }
+  let selectedCell = null; 
   let lives = 3;
   let hintsLeft = 3;
   let pencilMode = false;
-  let history = [];            // { row, col, prev, prevNotes }
+  let history = []; 
   let timerInterval = null;
   let elapsedSeconds = 0;
   let isPaused = false;
-  let gridSize = 9;            // 9 veya 16
+  let gridSize = 9; 
   let currentLevel = 'easy';
   let gameOver = false;
-  let selectedNumber = null;   // Tıklanan sayı vurgulama için
+  let selectedNumber = null; 
 
-  // ===================== TEMA & AYARLAR =====================
-  // Dark mode
+  // karanlık/aydınlık tema geçişi
   $('#dark-mode-toggle').on('click', function () {
     const isDark = $('html').attr('data-theme') === 'dark';
     $('html').attr('data-theme', isDark ? 'light' : 'dark');
     $(this).find('i').toggleClass('bx-moon bx-sun');
+    //Kullanıcının tercihini tarayıcı hafızasına kaydeder
     localStorage.setItem('sudoku-theme', isDark ? 'light' : 'dark');
   });
 
-  // Kaydedilmiş tema
+  // kaydedilmiş temayı yükler
   const savedTheme = localStorage.getItem('sudoku-theme') || 'light';
   $('html').attr('data-theme', savedTheme);
   if (savedTheme === 'dark') {
     $('#dark-mode-toggle i').removeClass('bx-moon').addClass('bx-sun');
   }
 
-  // Yazı boyutu
+  // yazı boyutu ayarları
   $('.size-btn').on('click', function () {
     const size = $(this).data('size');
     $('body').attr('data-fontsize', size);
@@ -42,37 +41,37 @@ $(function () {
     $(this).addClass('active');
     localStorage.setItem('sudoku-fontsize', size);
   });
-
+  //sayfa yüklendiğinde kaydedilmiş yazı boyutunu uygular
   const savedFont = localStorage.getItem('sudoku-fontsize') || 'medium';
   $('body').attr('data-fontsize', savedFont);
   $(`.size-btn[data-size="${savedFont}"]`).addClass('active').siblings().removeClass('active');
 
-  // ===================== GİRİŞ EKRANI =====================
-  // Seviye butonları
+  // zorluk seviyesi seçimi ve oyunu başlatma
   $('.level-btn').on('click', function () {
     currentLevel = $(this).data('level');
     gridSize = parseInt($(this).data('size'));
     startNewGame();
   });
 
-  // ===================== OYUN BAŞLAT =====================
+  // yeni oyun kurulumu
   function startNewGame() {
-    // Engine oluştur
     engine = new SudokuEngine(gridSize);
+    
+    // constant.js dosyasından zorluk ayarlarını çekiyoruz
     const difficulty = gridSize === 9 ? DIFFICULTY : DIFFICULTY_16;
     const { puzzle: p, solution: s } = engine.generatePuzzle(difficulty[currentLevel].remove);
     puzzle = p;
     solution = s;
 
-    // Mevcut tahta (boş hücreler için '')
+    // tahtanın kopyasını oluşturur
     currentBoard = puzzle.map(row => [...row]);
 
-    // Not tahtası: her hücre için set
+    // notlar için boş setler oluşturur
     noteBoard = Array.from({ length: gridSize }, () =>
       Array.from({ length: gridSize }, () => new Set())
     );
 
-    // Durum sıfırla
+    // oyun başı değerleri sıfırlar
     lives = 3;
     hintsLeft = 3;
     pencilMode = false;
@@ -82,8 +81,7 @@ $(function () {
     gameOver = false;
     isPaused = false;
     elapsedSeconds = 0;
-
-    // UI güncelle
+   //arayüz güncellenir
     updateLivesUI();
     updateHintsUI();
     updateTimerUI();
@@ -92,25 +90,22 @@ $(function () {
     $('#badge-size').text(gridSize === 9 ? '9×9' : '16×16');
     $('#btn-pencil').removeClass('active');
 
-    // Ekranları değiştir
+    // ekran geçişleri
     $('#start-screen').addClass('d-none');
     $('#game-screen').removeClass('d-none');
     hideAllOverlays();
-
-    // Tahta ve klavye oluştur
+    //board ve sayı tuşları oluşturulur,zamanlayıcı başlatılır
     buildBoard();
     buildNumpad();
-
-    // Zamanlayıcı başlat
     startTimer();
   }
 
-  // ===================== TAHTA OLUŞTUR =====================
+  // html tarafında sudoku ızgarasını oluşturma
   function buildBoard() {
     const $board = $('#sudoku-board');
     $board.empty();
     $board.removeClass('grid-9 grid-16').addClass(`grid-${gridSize}`);
-
+    //ızgara boyutuna göre CSS sınıfları ayarlanır
     for (let r = 0; r < gridSize; r++) {
       for (let c = 0; c < gridSize; c++) {
         const val = puzzle[r][c];
@@ -134,12 +129,12 @@ $(function () {
     }
   }
 
-  // ===================== KLAVYE OLUŞTUR =====================
+  // sayı giriş butonlarını oluşturma
   function buildNumpad() {
     const $pad = $('#numpad');
     $pad.empty();
     $pad.removeClass('pad-9 pad-16').addClass(`pad-${gridSize}`);
-
+    //9x9 veya 16x16 olmasına göre rakam/harf listesi belirlenir
     const symbols = gridSize === 9
       ? ['1','2','3','4','5','6','7','8','9']
       : NUMS_16;
@@ -150,18 +145,11 @@ $(function () {
         .appendTo($pad);
     });
   }
-
-  // ===================== HÜCRE TIKLA =====================
+  //hücreye tıklanınca yapılacak işlemler
   function onCellClick(row, col) {
     if (gameOver || isPaused) return;
 
-    // Eğer aynı hücreye tekrar tıklanırsa seçimi kaldırabiliriz (opsiyonel)
-    // Ama kullanıcı "başka yere tıklayana kadar kalsın" dediği için 
-    // boş bir hücreye tıklanırsa sayıyı korumak daha mantıklı.
-
     const cellVal = currentBoard[row][col] || puzzle[row][col];
-
-    // Eğer bir sayının üzerine tıklanırsa o sayıyı seç
     if (cellVal !== '') {
       selectedNumber = cellVal;
     }
@@ -170,7 +158,7 @@ $(function () {
     highlightCells();
   }
 
-  // ===================== VURGULAMA =====================
+  // seçili hücreyi, aynı satır/sütunu ve aynı sayıları renklendirme
   function highlightCells() {
     const $cells = $('.cell');
     $cells.removeClass('selected highlighted same-number');
@@ -183,7 +171,6 @@ $(function () {
       const r = parseInt($(this).attr('data-row'));
       const c = parseInt($(this).attr('data-col'));
       const cellVal = currentBoard[r][c] || puzzle[r][c];
-
       const sameLine = (r === selRow || c === selCol);
 
       if (r === selRow && c === selCol) {
@@ -192,54 +179,40 @@ $(function () {
         $(this).addClass('highlighted');
       }
 
-      // Aynı sayıyı vurgula
       if (selectedNumber && cellVal === selectedNumber) {
         $(this).addClass('same-number');
       }
     });
   }
 
-  // ===================== SAYI GİRİŞİ =====================
+  // kullanıcı klavyeden veya butondan sayı girdiğinde
   function onNumInput(num) {
     if (!selectedCell || gameOver || isPaused) return;
     const { row, col } = selectedCell;
 
-    // Verilen hücreye yazılamaz
-    if (puzzle[row][col] !== '') return;
+    if (puzzle[row][col] !== '') return; // sabit sayılar değiştirilemez
 
     const $cell = $(`.cell[data-row="${row}"][data-col="${col}"]`);
 
-    // Kalem modu: not ekle/çıkar
     if (pencilMode) {
       saveHistory(row, col);
       const notes = noteBoard[row][col];
-      if (notes.has(num)) {
-        notes.delete(num);
-      } else {
-        notes.add(num);
-      }
+      notes.has(num) ? notes.delete(num) : notes.add(num);
       renderCell(row, col);
       return;
     }
 
-    // Normal mod
     saveHistory(row, col);
-
-    // Notları temizle
     noteBoard[row][col].clear();
-
     currentBoard[row][col] = num;
     renderCell(row, col);
 
-    // Doğru mu?
+    // girilen sayı doğru mu kontrol eder
     if (solution[row][col] === num) {
       $cell.removeClass('error');
-      // Aynı sayı için notları temizle (o satır, sütun, kutudaki hücreler)
       clearRelatedNotes(row, col, num);
-      // Seçili sayı vurgulamasını güncelle
       selectedNumber = num;
       highlightCells();
-      // Oyun bitti mi?
       checkWin();
     } else {
       $cell.addClass('error');
@@ -247,7 +220,7 @@ $(function () {
     }
   }
 
-  // ===================== HÜCRE RENDER =====================
+  // hücre içeriğini (sayı veya notlar) ekrana basar
   function renderCell(row, col) {
     const $cell = $(`.cell[data-row="${row}"][data-col="${col}"]`);
     const val = currentBoard[row][col];
@@ -256,15 +229,14 @@ $(function () {
     $cell.empty().removeClass('error hint-cell user-input');
 
     if (val !== '') {
-      // Normal değer
       $cell.text(val).addClass('user-input');
     } else if (notes.size > 0) {
-      // Not modu
       const cols = gridSize === 9 ? 3 : 4;
       const $grid = $('<div>').addClass(`notes-grid${gridSize === 16 ? ' notes-16' : ''}`);
       const symbols = gridSize === 9
         ? ['1','2','3','4','5','6','7','8','9']
         : NUMS_16;
+        
       symbols.forEach(sym => {
         $('<div>').addClass('note-num').text(notes.has(sym) ? sym : '').appendTo($grid);
       });
@@ -272,7 +244,7 @@ $(function () {
     }
   }
 
-  // ===================== TARİHÇE (GERİ AL) =====================
+  // geri alma işlemi için hamleyi kaydeder
   function saveHistory(row, col) {
     history.push({
       row, col,
@@ -287,15 +259,15 @@ $(function () {
     currentBoard[last.row][last.col] = last.prev;
     noteBoard[last.row][last.col] = last.prevNotes;
     renderCell(last.row, last.col);
-    const $cell = $(`.cell[data-row="${last.row}"][data-col="${last.col}"]`);
-    $cell.removeClass('error');
+    $(`.cell[data-row="${last.row}"][data-col="${last.col}"]`).removeClass('error');
   });
 
-  // ===================== SİL =====================
+  // hücre temizleme
   $('#btn-delete').on('click', function () {
     if (!selectedCell || gameOver || isPaused) return;
     const { row, col } = selectedCell;
-    if (puzzle[row][col] !== '') return; // Verilen hücre
+    if (puzzle[row][col] !== '') return; 
+    
     saveHistory(row, col);
     currentBoard[row][col] = '';
     noteBoard[row][col].clear();
@@ -303,7 +275,7 @@ $(function () {
     $(`.cell[data-row="${row}"][data-col="${col}"]`).removeClass('error');
   });
 
-  // ===================== İPUCU =====================
+  // ipucu sistemi
   $('#btn-hint').on('click', function () {
     if (hintsLeft <= 0 || !selectedCell || gameOver || isPaused) return;
     const { row, col } = selectedCell;
@@ -324,13 +296,12 @@ $(function () {
     checkWin();
   });
 
-  // ===================== KALEM MODU =====================
   $('#btn-pencil').on('click', function () {
     pencilMode = !pencilMode;
     $(this).toggleClass('active', pencilMode);
   });
 
-  // ===================== İLİŞKİLİ NOTLARI TEMİZLE =====================
+  // doğru sayı girildiğinde çevredeki gereksiz notları temizler
   function clearRelatedNotes(row, col, num) {
     const b = engine.boxSize;
     const n = gridSize;
@@ -359,7 +330,7 @@ $(function () {
     }
   }
 
-  // ===================== CANLAR =====================
+  // can azalması ve kaybetme durumu
   function loseLife() {
     lives--;
     updateLivesUI();
@@ -367,26 +338,26 @@ $(function () {
       triggerGameOver();
     }
   }
-
+  //can göstergesi olan kalpler güncellenir
   function updateLivesUI() {
     const $hearts = $('#lives-display i');
     $hearts.each(function (i) {
       $(this).toggleClass('used', i >= lives);
     });
   }
-
+  //ipucu göstergesi güncellenir
   function updateHintsUI() {
     const $bulbs = $('#hints-display i');
     $bulbs.each(function (i) {
       $(this).toggleClass('used', i >= hintsLeft);
     });
   }
-
-  // ===================== OYUN BİTİŞİ (KAYBETME) =====================
+  //oyun bittiğinde tetiklenir
   function triggerGameOver() {
     gameOver = true;
     stopTimer();
     $('#lose-screen').removeClass('d-none');
+    //3'ten geriye sayıp oyunu otomatik olarak baştan başlatır
     let count = 3;
     $('#restart-countdown').text(count);
     const countInterval = setInterval(function () {
@@ -400,7 +371,7 @@ $(function () {
     }, 1000);
   }
 
-  // ===================== KAZANMA =====================
+  // tüm hücreler doğru mu kontrol eder
   function checkWin() {
     for (let r = 0; r < gridSize; r++) {
       for (let c = 0; c < gridSize; c++) {
@@ -409,7 +380,7 @@ $(function () {
         if (actual !== expected) return;
       }
     }
-    // Tüm hücreler doğru!
+    //tüm hücreler doğruysa kazandın ekranını gösterir
     gameOver = true;
     stopTimer();
     $('#result-time').text(formatTime(elapsedSeconds));
@@ -417,7 +388,7 @@ $(function () {
     $('#win-screen').removeClass('d-none');
   }
 
-  // ===================== DURAKLATMA =====================
+  // duraklatma ve menü geçişleri
   $('#btn-pause').on('click', function () {
     if (gameOver) return;
     isPaused = true;
@@ -432,20 +403,8 @@ $(function () {
     startTimer();
     $('#btn-pause i').removeClass('bx-play').addClass('bx-pause');
   });
-
-  $('#btn-new-game-pause').on('click', function () {
-    $('#pause-screen').addClass('d-none');
-    goToStartScreen();
-  });
-
-  // ===================== YENİ OYUN / GERİ =====================
-  $('#btn-back').on('click', function () {
-    stopTimer();
-    goToStartScreen();
-  });
-
-  $('#btn-new-game-win').on('click', function () {
-    $('#win-screen').addClass('d-none');
+  //ana ekrana dönme butonları
+  $('#btn-new-game-pause, #btn-back, #btn-new-game-win').on('click', function () {
     goToStartScreen();
   });
 
@@ -462,7 +421,7 @@ $(function () {
     $('#pause-screen, #win-screen, #lose-screen').addClass('d-none');
   }
 
-  // ===================== ZAMANLAYICI =====================
+  // süre tutucu
   function startTimer() {
     stopTimer();
     timerInterval = setInterval(function () {
@@ -481,48 +440,42 @@ $(function () {
   function updateTimerUI() {
     $('#game-timer').text(formatTime(elapsedSeconds));
   }
-
+  //saniye 00.00 formatına çevrilir
   function formatTime(secs) {
     const m = String(Math.floor(secs / 60)).padStart(2, '0');
     const s = String(secs % 60).padStart(2, '0');
     return `${m}:${s}`;
   }
 
-  // ===================== KLAVYE DESTEĞİ =====================
+  // bilgisayar klavyesi ile etkileşim
   $(document).on('keydown', function (e) {
     if (!selectedCell || gameOver || isPaused) return;
 
     const key = e.key.toUpperCase();
-
-    // Yön tuşları ile gezinme
+   //ok tuşları ile hücreler arasında gezinme sağlanır
     if (e.key === 'ArrowUp')    { onCellClick(Math.max(0, selectedCell.row-1), selectedCell.col); return; }
     if (e.key === 'ArrowDown')  { onCellClick(Math.min(gridSize-1, selectedCell.row+1), selectedCell.col); return; }
     if (e.key === 'ArrowLeft')  { onCellClick(selectedCell.row, Math.max(0, selectedCell.col-1)); return; }
     if (e.key === 'ArrowRight') { onCellClick(selectedCell.row, Math.min(gridSize-1, selectedCell.col+1)); return; }
-
-    // Sayı girişi (1-9 ve A-G)
+    //sayı veya harf girişi kontrolü
     const validSyms = gridSize === 9
       ? ['1','2','3','4','5','6','7','8','9']
       : NUMS_16;
+      
     if (validSyms.includes(key)) {
       onNumInput(key);
       return;
     }
-
-    // Sil / Backspace
+    //kısayol tuşları(silme,geri al,kalem)
     if (e.key === 'Delete' || e.key === 'Backspace') {
       $('#btn-delete').trigger('click');
     }
-
-    // Z → Geri Al
     if (e.key === 'z' || e.key === 'Z') {
       $('#btn-undo').trigger('click');
     }
-
-    // P → Kalem
     if (e.key === 'p' || e.key === 'P') {
       $('#btn-pencil').trigger('click');
     }
   });
 
-}); // $(function) sonu
+});

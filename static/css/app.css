@@ -1,4 +1,4 @@
-/* ===== CSS VARIABLES ===== */
+/* temel renkler ve değişkenler */
 :root {
   --bg: #f0f4ff;
   --surface: #ffffff;
@@ -28,9 +28,10 @@
   --cell-font: var(--font-size-medium);
 }
 
+/* karanlık mod renkleri */
 [data-theme="dark"] {
   --bg: #0d1117;
-  --surface: #12181f; /* Slightly darker */
+  --surface: #12181f; 
   --surface2: #21262d;
   --border: #444c56;
   --text: #ffffff;
@@ -52,7 +53,7 @@
   --shadow: 0 4px 24px rgba(0,0,0,0.4);
 }
 
-/* ===== RESET & BASE ===== */
+/* genel sayfa sıfırlaması */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -64,7 +65,7 @@ html, body {
   overflow-x: hidden;
 }
 
-/* ===== NAVBAR ===== */
+/* üst menü (navbar) tasarımı */
 .navbar {
   background: var(--nav-bg);
   padding: 0;
@@ -145,7 +146,6 @@ html, body {
   border-color: var(--primary);
 }
 
-/* Navbar icons should stay light since navbar is always dark */
 .navbar .icon-btn {
   background: rgba(255,255,255,0.1);
   border: none;
@@ -157,7 +157,7 @@ html, body {
   color: #fff;
 }
 
-/* ===== SCREENS ===== */
+/* ekran kapsayıcıları */
 .screen {
   min-height: calc(100vh - 57px);
   display: flex;
@@ -166,7 +166,7 @@ html, body {
   padding: 20px 16px;
 }
 
-/* ===== START SCREEN ===== */
+/* başlangıç menüsü */
 .start-card {
   background: var(--surface);
   border-radius: 24px;
@@ -263,7 +263,7 @@ html, body {
 .level-btn-16 .level-desc { color: rgba(255,255,255,0.6); }
 .level-btn-16:hover { background: linear-gradient(135deg, #2d2d5e, #1e2a5e); }
 
-/* ===== GAME SCREEN ===== */
+/* oyun ekranı üst kısmı */
 #game-screen {
   padding: 10px 12px;
   gap: 10px;
@@ -306,7 +306,7 @@ html, body {
   color: var(--text);
 }
 
-/* ===== STATUS BAR ===== */
+/* can ve ipucu göstergesi */
 .status-bar {
   display: flex;
   justify-content: space-around;
@@ -342,7 +342,7 @@ html, body {
 .hints i { color: #f59f00; font-size: 1.1rem; transition: all 0.3s; }
 .lives i.used, .hints i.used { opacity: 0.2; }
 
-/* ===== SUDOKU BOARD ===== */
+/* sudoku tahtası (grid) */
 .board-wrap {
   display: flex;
   justify-content: center;
@@ -360,19 +360,18 @@ html, body {
   height: min(92vw, 480px);
 }
 
-/* 9x9 grid */
+/* 9x9 ve 16x16 grid yapısı */
 .sudoku-board.grid-9 {
   grid-template-columns: repeat(9, 1fr);
   grid-template-rows: repeat(9, 1fr);
 }
 
-/* 16x16 grid */
 .sudoku-board.grid-16 {
   grid-template-columns: repeat(16, 1fr);
   grid-template-rows: repeat(16, 1fr);
 }
 
-/* ===== CELL ===== */
+/* hücre tasarımları */
 .cell {
   background: var(--surface);
   display: flex;
@@ -419,14 +418,13 @@ html, body {
 .cell.error { color: var(--cell-error) !important; animation: shake 0.4s; }
 .cell.hint-cell { color: var(--cell-hint); }
 
-/* 9x9 thick borders (3x3 boxes) */
+/* 3x3 ve 4x4 lük kutuları ayırmak için kalın kenarlıklar */
 .sudoku-board.grid-9 .cell[data-col="2"],
 .sudoku-board.grid-9 .cell[data-col="5"] { border-right: 2px solid var(--text); }
 
 .sudoku-board.grid-9 .cell[data-row="2"],
 .sudoku-board.grid-9 .cell[data-row="5"] { border-bottom: 2px solid var(--text); }
 
-/* 16x16 thick borders (4x4 boxes) */
 .sudoku-board.grid-16 .cell[data-col="3"],
 .sudoku-board.grid-16 .cell[data-col="7"],
 .sudoku-board.grid-16 .cell[data-col="11"] { border-right: 2px solid var(--text); }
@@ -435,7 +433,7 @@ html, body {
 .sudoku-board.grid-16 .cell[data-row="7"],
 .sudoku-board.grid-16 .cell[data-row="11"] { border-bottom: 2px solid var(--text); }
 
-/* Pencil notes */
+/* kalem modu notları */
 .cell .notes-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -454,7 +452,7 @@ html, body {
   line-height: 1;
 }
 
-/* ===== ACTION BAR ===== */
+/* alt aksiyon butonları (geri al, sil vb) */
 .action-bar {
   display: flex;
   gap: 10px;
@@ -485,7 +483,7 @@ html, body {
 .action-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
 .action-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-/* ===== NUMBER PAD ===== */
+/* sayı klavyesi */
 .numpad {
   display: flex;
   flex-wrap: wrap;
@@ -521,14 +519,13 @@ html, body {
   transform: scale(1.08);
 }
 
-/* 16x16 smaller keys */
 .numpad.pad-16 .num-key {
   width: 40px;
   height: 40px;
   font-size: 0.95rem;
 }
 
-/* ===== OVERLAY (Pause / Win / Lose) ===== */
+/* açılır pencereler (kazandın, kaybettin vs) */
 .overlay {
   position: fixed;
   inset: 0;
@@ -613,15 +610,14 @@ html, body {
 }
 .btn-secondary-game:hover { background: var(--border); }
 
-/* ===== FONT SIZE CLASSES ===== */
+/* dinamik yazı boyutları */
 body[data-fontsize="small"] { --cell-font: 13px; }
 body[data-fontsize="medium"] { --cell-font: 18px; }
 body[data-fontsize="large"] { --cell-font: 22px; }
 
-/* For 16x16 always a bit smaller */
 .sudoku-board.grid-16 .cell { font-size: calc(var(--cell-font) * 0.7); }
 
-/* ===== ANIMATIONS ===== */
+/* animasyonlar */
 @keyframes shake {
   0%,100% { transform: translateX(0); }
   20% { transform: translateX(-4px); }
@@ -652,7 +648,7 @@ body[data-fontsize="large"] { --cell-font: 22px; }
 
 .screen { animation: fadeIn 0.3s ease; }
 
-/* ===== RESPONSIVE ===== */
+/* mobil uyumluluk (responsive) */
 @media (max-width: 400px) {
   .start-title { font-size: 2.2rem; }
   .num-key { width: 40px; height: 40px; font-size: 1rem; }
